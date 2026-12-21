@@ -77,6 +77,7 @@ set(FILES
         src/test/TestManager.cpp
         include/TestFramework/test/tests/AbstractTest.h
         src/test/tests/AbstractTest.cpp
+        include/TestFramework/test/suite/ITestSuite.h
 )
 
 add_subdirectory(tests)

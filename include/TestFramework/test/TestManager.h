@@ -9,17 +9,139 @@
 #define TFW_TESTMANAGER_H
 #include "TestFramework/test/result/TestResult.h"
 #include "TestFramework/test/tests/ComparableTest.h"
+#include "suite/ITestSuite.h"
 
 #include <atomic>
 #include <functional>
 #include <memory>
 
-namespace tfw::ui {
-    class IUserInterface;
-}
+#include "TestFramework/ui/IUserInterface.h"
 
 namespace tfw::test {
-    class TestManager {
+    namespace suite {
+        class ITestSuite;
+    }
+    class ITestRegistrar {
+      protected:
+        virtual ~ITestRegistrar() = default;
+        virtual ui::IUserInterface *ui() const = 0;
+
+        virtual void doAddTest(std::unique_ptr<tests::AbstractTest> test) = 0;
+
+        template <bool Condition, bool ShouldThrow, typename Func, typename... Args>
+        constexpr void emplaceTest(const bool condition, std::string_view name, Func &&f, Args &&...args) {
+            if constexpr (Condition) {
+                if (condition) {
+                    this->doAddTest(std::make_unique<tests::Test<std::decay_t<Func>, std::decay_t<Args>...>>(
+                        name, this->ui(), ShouldThrow, std::forward<Func>(f), std::forward<Args>(args)...));
+                }
+            }
+        }
+
+        template <bool Condition, bool ShouldThrow, typename Return, typename Func, typename... Args>
+            requires std::equality_comparable<Return>
+        constexpr void emplaceComparableTest(const bool condition, std::string_view name, Return &&expected, Func &&f, Args &&...args) {
+            if constexpr (Condition) {
+                if (condition) {
+                    this->doAddTest(std::make_unique<tests::ComparableTest<std::decay_t<Return>, std::decay_t<Func>, std::decay_t<Args>...>>(
+                        name, this->ui(), std::forward<Return>(expected), ShouldThrow, std::forward<Func>(f), std::forward<Args>(args)...));
+                }
+            }
+        }
+
+      public:
+        template <bool Condition = true, typename TTest>
+            requires std::derived_from<TTest, tests::AbstractTest>
+        constexpr void addTest(const bool condition, std::unique_ptr<TTest> test) {
+            if constexpr (Condition) {
+                if (condition)
+                    this->doAddTest(std::move(test));
+            }
+        }
+
+        template <bool Condition = true, typename TTest>
+            requires std::derived_from<TTest, tests::AbstractTest>
+        constexpr void addTest(std::unique_ptr<TTest> test) {
+            this->addTest<Condition>(true, std::move(test));
+        }
+
+        template <bool Condition = true, typename Func, typename... Args>
+        constexpr void addTest(const bool condition, std::string_view name, Func &&f, Args &&...args) {
+            this->emplaceTest<Condition, false>(condition, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Func, typename... Args> constexpr void addTest(std::string_view name, Func &&f, Args &&...args) {
+            this->emplaceTest<Condition, false>(true, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Func, typename... Args>
+        constexpr void addThrowingTest(const bool condition, std::string_view name, Func &&f, Args &&...args) {
+            this->emplaceTest<Condition, true>(condition, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Func, typename... Args>
+        constexpr void addThrowingTest(std::string_view name, Func &&f, Args &&...args) {
+            this->emplaceTest<Condition, true>(true, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Return, typename Func, typename... Args>
+            requires std::equality_comparable<Return>
+        constexpr void addComparableTest(const bool condition, std::string_view name, Return &&expected, Func &&f, Args &&...args) {
+            this->emplaceComparableTest<Condition, false>(condition, name, std::forward<Return>(expected), std::forward<Func>(f),
+                                                          std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Return, typename Func, typename... Args>
+            requires std::equality_comparable<Return>
+        constexpr void addComparableTest(std::string_view name, Return &&expected, Func &&f, Args &&...args) {
+            this->emplaceComparableTest<Condition, false>(true, name, std::forward<Return>(expected), std::forward<Func>(f),
+                                                          std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Return, typename Func, typename... Args>
+            requires std::equality_comparable<Return>
+        constexpr void addThrowingComparableTest(const bool condition, std::string_view name, Return &&expected, Func &&f, Args &&...args) {
+            this->emplaceComparableTest<Condition, true>(condition, name, std::forward<Return>(expected), std::forward<Func>(f),
+                                                         std::forward<Args>(args)...);
+        }
+
+        template <bool Condition = true, typename Return, typename Func, typename... Args>
+            requires std::equality_comparable<Return>
+        constexpr void addThrowingComparableTest(std::string_view name, Return &&expected, Func &&f, Args &&...args) {
+            this->emplaceComparableTest<Condition, true>(true, name, std::forward<Return>(expected), std::forward<Func>(f),
+                                                         std::forward<Args>(args)...);
+        }
+    };
+
+    class ITestSuiteRegistrar {
+      protected:
+        virtual ~ITestSuiteRegistrar() = default;
+        virtual void doAddSuite(std::unique_ptr<suite::ITestSuite> suite) = 0;
+
+      public:
+        template <bool Condition = true, typename TSuite, typename... Args>
+            requires std::derived_from<TSuite, suite::ITestSuite>
+        void addSuite(const bool condition, Args &&...args) {
+            if constexpr (Condition) {
+                if (condition)
+                    this->doAddSuite(std::make_unique<TSuite>(std::forward<Args>(args)...));
+            }
+        }
+
+        template <bool Condition = true, typename TSuite, typename... Args>
+            requires std::derived_from<TSuite, suite::ITestSuite>
+        void addSuite(Args &&...args) {
+            this->addSuite<Condition, TSuite>(true, std::forward<Args>(args)...);
+        }
+
+        template <typename TSuite, typename... Args>
+            requires std::derived_from<TSuite, suite::ITestSuite>
+        void addSuite(Args &&...args) {
+            this->addSuite<true, TSuite>(std::forward<Args>(args)...);
+        }
+    };
+
+    class TestManager : public ITestRegistrar, public ITestSuiteRegistrar {
       public:
         struct StagedTestRunner {
             explicit StagedTestRunner(tests::AbstractTest *test) : m_test(test) {}
@@ -40,7 +162,7 @@ namespace tfw::test {
 
         std::vector<std::unique_ptr<tests::AbstractTest>> &tests() { return this->m_tests; }
 
-        tests::AbstractTest *testAt(const size_t idx) const { return (this->m_tests.size() >= idx) ? this->m_tests[idx].get() : nullptr; }
+        tests::AbstractTest *testAt(const size_t idx) const { return (this->m_tests.size() > idx) ? this->m_tests[idx].get() : nullptr; }
 
         const std::atomic<tests::AbstractTest *> &currentTest() const { return this->m_runningTest; }
 
@@ -52,77 +174,19 @@ namespace tfw::test {
 
         std::unordered_map<tests::AbstractTest *, const test::result::TestResult> &results() { return this->m_results; }
 
-        template <typename Func, typename... Args> constexpr void addTest(const bool condition, std::unique_ptr<tests::Test<Func, Args...>> test) {
-            if (condition)
-                this->m_tests.push_back(std::move(test));
-        }
+      protected:
+        ui::IUserInterface *ui() const override { return this->m_ui; }
 
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addComparableTest(const bool condition, std::unique_ptr<tests::ComparableTest<Return, Func, Args...>> test) {
-            if (condition)
-                this->m_tests.push_back(std::move(test));
-        }
+        void doAddTest(std::unique_ptr<tests::AbstractTest> test) override { this->m_tests.push_back(std::move(test)); }
 
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addComparableTest(std::unique_ptr<tests::ComparableTest<Return, Func, Args...>> test) {
-            this->addComparableTest(true, std::move(test));
-        }
+        void doAddSuite(std::unique_ptr<suite::ITestSuite> suite) override {
+            if (!suite)
+                return;
 
-        template <typename Func, typename... Args> constexpr void addTest(std::unique_ptr<tests::Test<Func, Args...>> test) {
-            this->addTest(true, std::move(test));
-        }
+            suite->registerMethods(*this);
+            suite->registerSubSuites(*this);
 
-        template <typename Func, typename... Args> constexpr void addTest(const std::string_view &name, Func &&f, Args &&...args) {
-            this->addTest<Func, Args...>(true, std::move(std::make_unique<tests::Test<Func, Args...>>(name, this->m_ui, false, std::forward<Func>(f),
-                                                                                                     std::forward<Args>(args)...)));
-        }
-
-        template <typename Func, typename... Args>
-        constexpr void addTest(const bool condition, const std::string_view &name, Func &&f, Args &&...args) {
-            this->addTest(condition, std::move(std::make_unique<tests::Test<Func, Args...>>(name, this->m_ui, false, std::forward<Func>(f),
-                                                                                           std::forward<Args>(args)...)));
-        }
-
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addComparableTest(const std::string_view &name, const Return expected, Func &&f, Args &&...args) {
-            this->addComparableTest(true, std::move(std::make_unique<tests::ComparableTest<Return, Func, Args...>>(
-                                              name, this->m_ui, expected, false, std::forward<Func>(f), std::forward<Args>(args)...)));
-        }
-
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addComparableTest(const bool condition, const std::string_view &name, const Return expected, Func &&f, Args &&...args) {
-            this->addComparableTest(condition, std::move(std::make_unique<tests::ComparableTest<Return, Func, Args...>>(
-                                                   name, this->m_ui, expected, false, std::forward<Func>(f), std::forward<Args>(args)...)));
-        }
-
-        template <typename Func, typename... Args> constexpr void addThrowingTest(const std::string_view &name, Func &&f, Args &&...args) {
-            this->addTest<Func, Args...>(true, std::move(std::make_unique<tests::Test<Func, Args...>>(name, this->m_ui, true, std::forward<Func>(f),
-                                                                                                     std::forward<Args>(args)...)));
-        }
-
-        template <typename Func, typename... Args>
-        constexpr void addThrowingTest(const bool condition, const std::string_view &name, Func &&f, Args &&...args) {
-            this->addTest(condition, std::move(std::make_unique<tests::Test<Func, Args...>>(name, this->m_ui, true, std::forward<Func>(f),
-                                                                                           std::forward<Args>(args)...)));
-        }
-
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addThrowingComparableTest(const std::string_view &name, const Return expected, Func &&f, Args &&...args) {
-            this->addComparableTest(true, std::move(std::make_unique<tests::ComparableTest<Return, Func, Args...>>(
-                                              name, this->m_ui, expected, true, std::forward<Func>(f), std::forward<Args>(args)...)));
-        }
-
-        template <typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
-        constexpr void addThrowingComparableTest(const bool condition, const std::string_view &name, const Return expected, Func &&f,
-                                                 Args &&...args) {
-            this->addComparableTest(condition, std::move(std::make_unique<tests::ComparableTest<Return, Func, Args...>>(
-                                                   name, this->m_ui, expected, true, std::forward<Func>(f), std::forward<Args>(args)...)));
+            this->m_suites.push_back(std::move(suite));
         }
 
       private:
@@ -130,7 +194,11 @@ namespace tfw::test {
 
         std::atomic<tests::AbstractTest *> m_runningTest;
 
+        // TODO move to tree suite structure
+        // testmanager will hold a top level suite that will be the absolute root to register other tests and suites from
+        std::vector<std::unique_ptr<suite::ITestSuite>> m_suites;
         std::vector<std::unique_ptr<tests::AbstractTest>> m_tests;
+
         std::unordered_map<tests::AbstractTest *, const test::result::TestResult> m_results;
     };
 } // namespace tfw::test
