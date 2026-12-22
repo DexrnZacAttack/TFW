@@ -21,6 +21,21 @@ namespace tfw::test {
     namespace suite {
         class ITestSuite;
     }
+
+    template <typename Func, typename... Args>
+    concept TestInvocable = std::invocable<Func, logging::loggers::ITestLogger &, Args...>;
+
+    template <typename Func, typename... Args>
+    concept ThrowingTestInvocable = TestInvocable<Func, Args...> && (!std::is_nothrow_invocable_v<Func, logging::loggers::ITestLogger &, Args...>);
+
+    template <typename Func, typename Return, typename... Args>
+    concept ComparableTestInvocable = std::equality_comparable<Return> && TestInvocable<Func, Args...> &&
+                                      std::equality_comparable_with<std::invoke_result_t<Func, logging::loggers::ITestLogger &, Args...>, Return>;
+
+    template <typename Func, typename Return, typename... Args>
+    concept ThrowingComparableTestInvocable =
+        ComparableTestInvocable<Func, Return, Args...> && (!std::is_nothrow_invocable_v<Func, logging::loggers::ITestLogger &, Args...>);
+
     class ITestRegistrar {
       protected:
         virtual ~ITestRegistrar() = default;
@@ -66,50 +81,117 @@ namespace tfw::test {
         }
 
         template <bool Condition = true, typename Func, typename... Args>
+            requires TestInvocable<Func, Args...>
         constexpr void addTest(const bool condition, std::string_view name, Func &&f, Args &&...args) {
             this->emplaceTest<Condition, false>(condition, name, std::forward<Func>(f), std::forward<Args>(args)...);
         }
 
-        template <bool Condition = true, typename Func, typename... Args> constexpr void addTest(std::string_view name, Func &&f, Args &&...args) {
-            this->emplaceTest<Condition, false>(true, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        template <bool Condition, auto Func, typename... Args>
+            requires TestInvocable<decltype(Func), Args...>
+        constexpr void addTest(const bool condition, std::string_view name, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceTest<true, false>(condition, name, Func, std::forward<Args>(args)...);
+            }
         }
 
         template <bool Condition = true, typename Func, typename... Args>
+            requires TestInvocable<Func, Args...>
+        constexpr void addTest(std::string_view name, Func &&f, Args &&...args) {
+            this->emplaceTest<Condition, false>(true, name, std::forward<Func>(f), std::forward<Args>(args)...);
+        }
+
+        template <bool Condition, auto Func, typename... Args>
+            requires TestInvocable<decltype(Func), Args...>
+        constexpr void addTest(std::string_view name, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceTest<true, false>(true, name, Func, std::forward<Args>(args)...);
+            }
+        }
+
+        template <bool Condition = true, typename Func, typename... Args>
+            requires ThrowingTestInvocable<Func, Args...>
         constexpr void addThrowingTest(const bool condition, std::string_view name, Func &&f, Args &&...args) {
             this->emplaceTest<Condition, true>(condition, name, std::forward<Func>(f), std::forward<Args>(args)...);
         }
 
+        template <bool Condition, auto Func, typename... Args>
+            requires ThrowingTestInvocable<decltype(Func), Args...>
+        constexpr void addThrowingTest(const bool condition, std::string_view name, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceTest<true, true>(condition, name, Func, std::forward<Args>(args)...);
+            }
+        }
+
         template <bool Condition = true, typename Func, typename... Args>
+            requires ThrowingTestInvocable<Func, Args...>
         constexpr void addThrowingTest(std::string_view name, Func &&f, Args &&...args) {
             this->emplaceTest<Condition, true>(true, name, std::forward<Func>(f), std::forward<Args>(args)...);
         }
 
+        template <bool Condition, auto Func, typename... Args>
+            requires ThrowingTestInvocable<decltype(Func), Args...>
+        constexpr void addThrowingTest(std::string_view name, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceTest<true, true>(true, name, Func, std::forward<Args>(args)...);
+            }
+        }
         template <bool Condition = true, typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
+            requires ComparableTestInvocable<Func, Return, Args...>
         constexpr void addComparableTest(const bool condition, std::string_view name, Return &&expected, Func &&f, Args &&...args) {
             this->emplaceComparableTest<Condition, false>(condition, name, std::forward<Return>(expected), std::forward<Func>(f),
                                                           std::forward<Args>(args)...);
         }
 
+        template <bool Condition, auto Func, typename Return, typename... Args>
+            requires ComparableTestInvocable<decltype(Func), Return, Args...>
+        constexpr void addComparableTest(const bool condition, std::string_view name, Return &&expected, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceComparableTest<true, false>(condition, name, std::forward<Return>(expected), Func, std::forward<Args>(args)...);
+            }
+        }
+
         template <bool Condition = true, typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
+            requires ComparableTestInvocable<Func, Return, Args...>
         constexpr void addComparableTest(std::string_view name, Return &&expected, Func &&f, Args &&...args) {
             this->emplaceComparableTest<Condition, false>(true, name, std::forward<Return>(expected), std::forward<Func>(f),
                                                           std::forward<Args>(args)...);
         }
 
+        template <bool Condition, auto Func, typename Return, typename... Args>
+            requires ComparableTestInvocable<decltype(Func), Return, Args...>
+        constexpr void addComparableTest(std::string_view name, Return &&expected, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceComparableTest<true, false>(true, name, std::forward<Return>(expected), Func, std::forward<Args>(args)...);
+            }
+        }
+
         template <bool Condition = true, typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
+            requires ThrowingComparableTestInvocable<Func, Return, Args...>
         constexpr void addThrowingComparableTest(const bool condition, std::string_view name, Return &&expected, Func &&f, Args &&...args) {
             this->emplaceComparableTest<Condition, true>(condition, name, std::forward<Return>(expected), std::forward<Func>(f),
                                                          std::forward<Args>(args)...);
         }
 
+        template <bool Condition, auto Func, typename Return, typename... Args>
+            requires ThrowingComparableTestInvocable<decltype(Func), Return, Args...>
+        constexpr void addThrowingComparableTest(const bool condition, std::string_view name, Return &&expected, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceComparableTest<true, true>(condition, name, std::forward<Return>(expected), Func, std::forward<Args>(args)...);
+            }
+        }
         template <bool Condition = true, typename Return, typename Func, typename... Args>
-            requires std::equality_comparable<Return>
+            requires ThrowingComparableTestInvocable<Func, Return, Args...>
         constexpr void addThrowingComparableTest(std::string_view name, Return &&expected, Func &&f, Args &&...args) {
             this->emplaceComparableTest<Condition, true>(true, name, std::forward<Return>(expected), std::forward<Func>(f),
                                                          std::forward<Args>(args)...);
+        }
+
+        template <bool Condition, auto Func, typename Return, typename... Args>
+            requires ThrowingComparableTestInvocable<decltype(Func), Return, Args...>
+        constexpr void addThrowingComparableTest(std::string_view name, Return &&expected, Args &&...args) {
+            if constexpr (Condition) {
+                this->emplaceComparableTest<true, true>(true, name, std::forward<Return>(expected), Func, std::forward<Args>(args)...);
+            }
         }
     };
 

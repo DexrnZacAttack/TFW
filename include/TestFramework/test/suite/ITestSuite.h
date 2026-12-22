@@ -5,6 +5,8 @@
 #ifndef TFW_ITESTSUITE_H
 #define TFW_ITESTSUITE_H
 
+#include <string_view>
+
 namespace tfw::test {
     class ITestSuiteRegistrar;
     class ITestRegistrar;

@@ -11,23 +11,23 @@ set(FETCHCONTENT_QUIET OFF)
 if (NOT TARGET ftxui::screen)
     FetchContent_Declare(ftxui
             GIT_REPOSITORY https://github.com/arthursonzogni/ftxui.git
-            GIT_TAG        v6.1.9
-            GIT_PROGRESS   TRUE
-            GIT_SHALLOW    TRUE
+            GIT_TAG v6.1.9
+            GIT_PROGRESS TRUE
+            GIT_SHALLOW TRUE
             EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(ftxui)
-endif()
+endif ()
 
 if (NOT TARGET fmt)
     FetchContent_Declare(
             fmt
             GIT_REPOSITORY https://github.com/fmtlib/fmt
-            GIT_TAG        12.1.0
-            GIT_SHALLOW    TRUE
+            GIT_TAG 12.1.0
+            GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(fmt)
-endif()
+endif ()
 
 if (NOT TARGET argum::argum)
     FetchContent_Declare(argum
@@ -36,7 +36,7 @@ if (NOT TARGET argum::argum)
             GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(argum)
-endif()
+endif ()
 
 add_subdirectory(lib/ftxui-extensions)
 
@@ -82,17 +82,21 @@ set(FILES
 
 add_subdirectory(tests)
 
-add_library(tfw STATIC ${FILES})
+add_library(tfw ${FILES})
+add_library(tfw_static STATIC ${FILES})
+add_library(tfw_shared SHARED ${FILES})
 
-target_include_directories(tfw
-        PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-)
+foreach (lib tfw tfw_static tfw_shared)
+    target_include_directories(${lib}
+            PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    )
 
-target_link_libraries(tfw
-        PRIVATE argum::argum
-        PUBLIC fmt::fmt
-        PUBLIC ftxui::screen
-        PUBLIC ftxui::dom
-        PUBLIC ftxui::component
-        PUBLIC ftxui::extensions
-)
+    target_link_libraries(${lib}
+            PRIVATE argum::argum
+            PUBLIC fmt::fmt
+            PUBLIC ftxui::screen
+            PUBLIC ftxui::dom
+            PUBLIC ftxui::component
+            PUBLIC ftxui::extensions
+    )
+endforeach ()

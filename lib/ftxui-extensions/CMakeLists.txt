@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.31)
 project(ftxui-extensions)
 
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 include(FetchContent)
 
