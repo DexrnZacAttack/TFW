@@ -8,17 +8,6 @@ include(FetchContent)
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 set(FETCHCONTENT_QUIET OFF)
 
-if (NOT TARGET ftxui::screen)
-    FetchContent_Declare(ftxui
-            GIT_REPOSITORY https://github.com/arthursonzogni/ftxui.git
-            GIT_TAG v6.1.9
-            GIT_PROGRESS TRUE
-            GIT_SHALLOW TRUE
-            EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(ftxui)
-endif ()
-
 if (NOT TARGET fmt)
     FetchContent_Declare(
             fmt
@@ -38,8 +27,6 @@ if (NOT TARGET argum::argum)
     FetchContent_MakeAvailable(argum)
 endif ()
 
-add_subdirectory(lib/ftxui-extensions)
-
 set(FILES
         include/TestFramework/test/result/TestResult.h
         include/TestFramework/test/tests/ComparableTest.h
@@ -50,27 +37,13 @@ set(FILES
         src/TestFramework.cpp
         include/TestFramework/TestFramework.h
         include/TestFramework/test/exception/TestFailedException.h
-        src/ui/tui/Tui.cpp
-        include/TestFramework/ui/tui/TerminalUserInterface.h
         include/TestFramework/ui/IPostable.h
-        include/TestFramework/ui/tui/util/ColorUtil.h
-        src/ui/tui/components/TestButton.cpp
-        include/TestFramework/ui/tui/components/TestButton.h
-        src/ui/tui/components/TestListComponent.cpp
-        include/TestFramework/ui/tui/components/TestListComponent.h
-        src/ui/tui/components/TestStatusComponent.cpp
-        include/TestFramework/ui/tui/components/TestStatusComponent.h
         include/TestFramework/ui/IUserInterface.h
         src/ui/IUserInterface.cpp
-        src/ui/headless/HeadlessUserInterface.cpp
-        include/TestFramework/ui/headless/HeadlessUserInterface.h
         include/TestFramework/ui/Event.h
-        include/TestFramework/ui/EUserInterface.h
-        src/ui/util/UserInterfaceFactory.cpp
-        include/TestFramework/ui/util/UserInterfaceFactory.h
+        src/ui/util/UserInterfaceRegistry.cpp
+        include/TestFramework/ui/util/UserInterfaceRegistry.h
         include/TestFramework/test/logging/ITestLoggerProvider.h
-        include/TestFramework/test/logging/loggers/ConsoleTestLogger.h
-        include/TestFramework/test/logging/loggers/TuiTestLogger.h
         src/integration/ArgumIntegration.cpp
         include/TestFramework/integration/ArgumIntegration.h
         include/TestFramework/test/TestManager.h
@@ -81,6 +54,7 @@ set(FILES
 )
 
 add_subdirectory(tests)
+add_subdirectory(modules)
 
 add_library(tfw ${FILES})
 add_library(tfw_static STATIC ${FILES})
@@ -94,9 +68,5 @@ foreach (lib tfw tfw_static tfw_shared)
     target_link_libraries(${lib}
             PRIVATE argum::argum
             PUBLIC fmt::fmt
-            PUBLIC ftxui::screen
-            PUBLIC ftxui::dom
-            PUBLIC ftxui::component
-            PUBLIC ftxui::extensions
     )
 endforeach ()

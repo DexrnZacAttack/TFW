@@ -4,27 +4,29 @@
 #ifndef TFW_TESTFRAMEWORK_H
 #define TFW_TESTFRAMEWORK_H
 #include "TestFramework/test/TestManager.h"
-#include "TestFramework/ui/EUserInterface.h"
-#include "TestFramework/ui/tui/TerminalUserInterface.h"
+#include "ui/util/UserInterfaceRegistry.h"
 
 #include <future>
 #include <memory>
+#include <thread>
 
 namespace tfw {
     class TestFramework {
     private:
-        explicit TestFramework(ui::EUserInterface ui);
+        explicit TestFramework(std::unique_ptr<ui::IUserInterface> ui);
+        explicit TestFramework(const ui::util::UserInterfaceEntry *uiEntry);
     public:
         /** Parses args from the main function and initializes TestFramework
          *
          * ### Args:
          * - @code--ui-mode@endcode: Selects which user interface to use
-         *   - terminal
-         *   - headless
          */
-        static TestFramework *initFromArgs(int argc, char *argv[]);
+        static TestFramework *initFromArgs(int argc, char *argv[], ui::util::UserInterfaceRegistry &uiRegistry);
         /** Initializes TestFramework with the given UI type */
-        static TestFramework *init(ui::EUserInterface ui);
+        static TestFramework *init(const ui::util::UserInterfaceRegistry &uiRegistry);
+        static TestFramework *init(const std::string_view &id, ui::util::UserInterfaceRegistry &uiRegistry);
+        static TestFramework *init(const ui::util::UserInterfaceEntry *uiEntry);
+        static TestFramework *init(std::unique_ptr<ui::IUserInterface> ui);
 
         /** Returns the global TestFramework instance
          *

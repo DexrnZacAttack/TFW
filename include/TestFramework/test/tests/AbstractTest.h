@@ -53,7 +53,7 @@ namespace tfw::test::tests {
     protected:
         ui::IPostable *m_postable;
 
-        logging::loggers::ITestLogger *m_logger;
+        std::unique_ptr<logging::loggers::ITestLogger> m_logger;
         std::optional<result::TestResult> m_result;
         util::ChronoWatch m_watch;
 

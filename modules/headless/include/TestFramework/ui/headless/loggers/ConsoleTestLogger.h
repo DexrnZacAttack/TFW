@@ -9,8 +9,8 @@
 #define TFW_CONSOLETESTLOGGER_H
 #include "TestFramework/test/logging/loggers/ITestLogger.h"
 
-namespace tfw::test::logging::loggers {
-    class ConsoleTestLogger : public logging::loggers::ITestLogger {
+namespace tfw::ui::headless::loggers {
+    class ConsoleTestLogger : public test::logging::loggers::ITestLogger {
     public:
         explicit ConsoleTestLogger(ui::IPostable *postable) : ITestLogger(postable) {}
 

@@ -4,6 +4,8 @@
 #include "TestFramework/ui/tui/components/TestStatusComponent.h"
 
 #include "TestFramework/TestFramework.h"
+
+#include <algorithm>
 #include <fmt/format.h>
 
 namespace tfw::ui::tui::components {

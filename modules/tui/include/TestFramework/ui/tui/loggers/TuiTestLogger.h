@@ -10,8 +10,8 @@
 #include "TestFramework/test/logging/loggers/ITestLogger.h"
 #include <sstream>
 
-namespace tfw::test::logging::loggers {
-    class TuiTestLogger : public logging::loggers::ITestLogger {
+namespace tfw::ui::tui::loggers {
+    class TuiTestLogger : public test::logging::loggers::ITestLogger {
     public:
         explicit TuiTestLogger(ui::IPostable *postable) : ITestLogger(postable) {}
 

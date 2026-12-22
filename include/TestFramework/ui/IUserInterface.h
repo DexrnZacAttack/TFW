@@ -22,7 +22,7 @@ namespace tfw {
 }
 
 namespace tfw::ui {
-    class IUserInterface : public tfw::ui::IPostable, public test::logging::ITestLoggerProvider {
+    class IUserInterface : public IPostable, public test::logging::ITestLoggerProvider {
     public:
         explicit IUserInterface(TestFramework &framework);
 

@@ -16,11 +16,11 @@ namespace tfw::test::tests {
         return this->m_result;
     }
     const logging::loggers::ITestLogger *AbstractTest::logger() const noexcept {
-        return this->m_logger;
+        return this->m_logger.get();
     }
 
     logging::loggers::ITestLogger *AbstractTest::logger() noexcept {
-        return this->m_logger;
+        return this->m_logger.get();
     }
 
     const util::ChronoWatch &AbstractTest::watch() const noexcept {

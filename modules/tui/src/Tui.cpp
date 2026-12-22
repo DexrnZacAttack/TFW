@@ -3,9 +3,10 @@
 //
 #include "TestFramework/ui/tui/TerminalUserInterface.h"
 
-#include "TestFramework/test/tests/Test.h"
 #include "TestFramework/TestFramework.h"
+#include "TestFramework/test/tests/Test.h"
 #include "TestFramework/ui/tui/components/TestListComponent.h"
+#include "TestFramework/ui/tui/loggers/TuiTestLogger.h"
 #include "ftxui/Scroller.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/loop.hpp"
@@ -44,7 +45,7 @@ namespace tfw::ui::tui {
                             const tfw::test::tests::AbstractTest *t = this->currentTest.load();
 
                             if (t != nullptr && t->result().has_value()) {
-                                test::result::TestResult res = t->result().value();
+                                const test::result::TestResult res = t->result().value();
 
                                 return ftxui::vbox({
                                     output->Render(),
@@ -86,7 +87,7 @@ namespace tfw::ui::tui {
     bool TerminalUserInterface::switchObservedTest(tfw::test::tests::AbstractTest *test) {
         if (test != nullptr && test->watch().started()) {
             this->currentTest = test;
-            this->currentOutput = &static_cast<test::logging::loggers::TuiTestLogger *>(test->logger())->stream();
+            this->currentOutput = &static_cast<loggers::TuiTestLogger *>(test->logger())->stream();
             this->postEvent(Event::SWITCH_OBSERVED_TEST);
 
             return true;
@@ -95,8 +96,8 @@ namespace tfw::ui::tui {
         return false;
     }
 
-    test::logging::loggers::ITestLogger * TerminalUserInterface::makeLogger() {
-        return new test::logging::loggers::TuiTestLogger(this);
+    std::unique_ptr<test::logging::loggers::ITestLogger>  TerminalUserInterface::makeLogger() {
+        return std::make_unique<loggers::TuiTestLogger>(this);
     }
 
 }

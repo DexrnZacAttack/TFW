@@ -3,8 +3,8 @@
 //
 #ifndef TFW_TEST_H
 #define TFW_TEST_H
+
 #include "TestFramework/test/logging/ITestLoggerProvider.h"
-#include "TestFramework/test/logging/loggers/TuiTestLogger.h"
 #include "TestFramework/test/result/TestResult.h"
 #include "TestFramework/test/tests/AbstractTest.h"
 #include "TestFramework/test/util/ChronoWatch.h"

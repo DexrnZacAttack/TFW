@@ -7,14 +7,16 @@
  */
 #ifndef TFW_ITESTLOGGERPROVIDER_H
 #define TFW_ITESTLOGGERPROVIDER_H
+
 #include "TestFramework/test/logging/loggers/ITestLogger.h"
+#include <memory>
 
 namespace tfw::test::logging {
     class ITestLoggerProvider {
     public:
         virtual ~ITestLoggerProvider() = default;
 
-        virtual logging::loggers::ITestLogger *makeLogger() = 0;
+        virtual std::unique_ptr<loggers::ITestLogger> makeLogger() = 0;
     };
 }
 

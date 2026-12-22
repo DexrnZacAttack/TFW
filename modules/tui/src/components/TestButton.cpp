@@ -3,7 +3,7 @@
 //
 #include "TestFramework/ui/tui/components/TestButton.h"
 
-#include "../../../../include/TestFramework/test/tests/Test.h"
+#include "TestFramework/test/tests/Test.h"
 #include "TestFramework/ui/tui/util/ColorUtil.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/event.hpp"

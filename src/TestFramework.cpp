@@ -6,29 +6,25 @@
 #include "TestFramework/integration/ArgumIntegration.h"
 
 #include "TestFramework/test/tests/Test.h"
-#include "TestFramework/ui/EUserInterface.h"
-#include "TestFramework/ui/util/UserInterfaceFactory.h"
 #include "fmt/base.h"
 #include <argum/argum.h>
 
-#include "ftxui/component/component.hpp"
-#include "ftxui/component/screen_interactive.hpp"
 #include <algorithm>
 #include <future>
 
 #include <random>
-#include <ranges>
 
 namespace tfw {
     TestFramework *TestFramework::s_instance = nullptr;
 
-    TestFramework::TestFramework(const ui::EUserInterface ui) : m_ui(ui::util::UserInterfaceFactory::get(*this, ui)), m_testManager(m_ui.get()) {}
+    TestFramework::TestFramework(std::unique_ptr<ui::IUserInterface> ui) : m_ui(std::move(ui)), m_testManager(m_ui.get()) {}
+    TestFramework::TestFramework(const ui::util::UserInterfaceEntry *uiEntry) : TestFramework(uiEntry->factory(*this)) {}
 
-    TestFramework *TestFramework::initFromArgs(const int argc, char *argv[]) {
-        ui::EUserInterface type = ui::EUserInterface::TERMINAL;
+    TestFramework *TestFramework::initFromArgs(const int argc, char *argv[], ui::util::UserInterfaceRegistry &uiRegistry) {
+        const ui::util::UserInterfaceEntry *entry = nullptr;
 
         Argum::Parser parser;
-        parser.add(integration::ArgumIntegration::getUserInterfaceTypeOption(type));
+        parser.add(integration::ArgumIntegration::getUserInterfaceTypeOption(uiRegistry, entry));
 
         parser.add(Argum::Option("--help", "-h").help("show this help message and exit").handler([&]() {
             const Argum::Colorizer c = Argum::colorizerForFile(Argum::environmentColorStatus(), stdout);
@@ -38,13 +34,42 @@ namespace tfw {
 
         parser.parse(argc, argv);
 
-        s_instance = new TestFramework(type);
+        if (entry == nullptr) {
+            entry = uiRegistry.getDefault();
+
+            if (entry == nullptr) {
+                std::cout << "No UI mode was provided, and no fallback UI mode was set.\n";
+                std::exit(EXIT_FAILURE);
+            }
+        }
+
+        s_instance = new TestFramework(entry);
 
         return getInstance();
     }
+    TestFramework *TestFramework::init(const ui::util::UserInterfaceRegistry &uiRegistry) {
+        return init(uiRegistry.getDefault());
+    }
 
-    TestFramework *TestFramework::init(const ui::EUserInterface ui) {
-        s_instance = new TestFramework(ui);
+    TestFramework *TestFramework::init(const std::string_view &id, ui::util::UserInterfaceRegistry &uiRegistry) {
+        const auto e = uiRegistry.getOrDefault(id);
+        if (e == nullptr) {
+            throw std::invalid_argument("No UserInterfaceEntry found by the given id, and no fallback is available.");
+        }
+
+        return init(e);
+    }
+
+    TestFramework *TestFramework::init(const ui::util::UserInterfaceEntry *uiEntry) {
+        if (uiEntry == nullptr)
+            throw new std::invalid_argument("Null UserInterfaceEntry provided.");
+
+        s_instance = new TestFramework(uiEntry);
+        return getInstance();
+    }
+
+    TestFramework *TestFramework::init(std::unique_ptr<ui::IUserInterface> ui) {
+        s_instance = new TestFramework(std::move(ui));
         return getInstance();
     }
 

@@ -7,16 +7,20 @@
  */
 #ifndef TFW_ARGUMINTEGRATION_H
 #define TFW_ARGUMINTEGRATION_H
-#include "TestFramework/ui/EUserInterface.h"
 
 #include <argum/argum.h>
+
+namespace tfw::ui::util {
+    struct UserInterfaceEntry;
+    class UserInterfaceRegistry;
+}
 
 namespace tfw::integration {
     class ArgumIntegration {
     private:
         ArgumIntegration() = delete;
     public:
-        static Argum::Option getUserInterfaceTypeOption(ui::EUserInterface &type);
+        static Argum::Option getUserInterfaceTypeOption(ui::util::UserInterfaceRegistry &uiRegistry, const ui::util::UserInterfaceEntry *&ui);
     };
 }
 
